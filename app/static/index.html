@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采样台波形档案室</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <h1>采样台波形档案室</h1>
+  <div id="overview" class="overview">加载中…</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="upload">上传波形</button>
+  <button class="tab" data-tab="batches">批号版次 / 补交清单</button>
+  <button class="tab" data-tab="waveforms">波形明细与下载</button>
+  <button class="tab" data-tab="receipts">档案室回执</button>
+  <button class="tab" data-tab="reclaim">回收日志空间</button>
+</nav>
+
+<main>
+  <!-- 上传 -->
+  <section id="tab-upload" class="panel active">
+    <h2>按批号和版次上传波形</h2>
+    <form id="upload-form">
+      <label>批号
+        <input name="batch" required placeholder="例如 B-2026-0001" pattern="[A-Za-z0-9_./\-]{1,128}">
+      </label>
+      <label>版次
+        <input name="revision" required placeholder="例如 v1 / rev-2" pattern="[A-Za-z0-9_./\-]{1,128}">
+      </label>
+      <label>波形文件
+        <input type="file" name="file" required>
+      </label>
+      <button type="submit">上传并确认收件</button>
+    </form>
+    <pre id="upload-result" class="result"></pre>
+    <p class="hint">同批补交新版时请使用新的版次；服务端会回算 SHA-256 并立即 fsync 落盘，
+      上传成功即视为已确认收件，回收期间上传同样生效。</p>
+  </section>
+
+  <!-- 批号版次 -->
+  <section id="tab-batches" class="panel">
+    <h2>批号 / 版次与待补交清单</h2>
+    <p class="hint">“待补交”= 档案室尚未针对该版最新波形给出三元组回执。旧回执只匹配旧版的 SHA-256，不会误清新版。</p>
+    <table>
+      <thead><tr>
+        <th>批号</th><th>版次</th><th>状态</th><th>SHA-256</th>
+        <th>大小</th><th>收件时间</th><th>操作</th>
+      </tr></thead>
+      <tbody id="batches-body"></tbody>
+    </table>
+  </section>
+
+  <!-- 波形明细 -->
+  <section id="tab-waveforms" class="panel">
+    <h2>波形明细（含同版历次上传）</h2>
+    <table>
+      <thead><tr>
+        <th>批号</th><th>版次</th><th>文件名</th><th>SHA-256</th>
+        <th>大小</th><th>收件时间</th><th>正文状态</th><th>操作</th>
+      </tr></thead>
+      <tbody id="waveforms-body"></tbody>
+    </table>
+    <p class="hint">已收但未归档、以及已归档待回收的波形均可下载；正文被回收后仅保留元数据。</p>
+  </section>
+
+  <!-- 回执 -->
+  <section id="tab-receipts" class="panel">
+    <h2>录入档案室回执</h2>
+    <form id="receipt-form">
+      <label>批号 <input name="batch" required pattern="[A-Za-z0-9_./\-]{1,128}"></label>
+      <label>版次 <input name="revision" required pattern="[A-Za-z0-9_./\-]{1,128}"></label>
+      <label>SHA-256 <input name="sha256" required pattern="[0-9a-fA-F]{64}" placeholder="64 位十六进制"></label>
+      <label>档案室回执编号 <input name="archive_id" required maxlength="200" placeholder="档案室单据号"></label>
+      <button type="submit">录入回执</button>
+    </form>
+    <pre id="receipt-result" class="result"></pre>
+    <h3>已确认回执</h3>
+    <table>
+      <thead><tr>
+        <th>批号</th><th>版次</th><th>SHA-256</th><th>回执编号</th><th>确认时间</th>
+      </tr></thead>
+      <tbody id="receipts-body"></tbody>
+    </table>
+  </section>
+
+  <!-- 回收 -->
+  <section id="tab-reclaim" class="panel">
+    <h2>回收写前日志空间</h2>
+    <p class="hint">回收只移除“批号、版次、SHA-256 与回执完全吻合”的波形正文，替换为墓碑帧；
+      每段压缩走临时文件 + 原子替换，释放字节数按段文件前后实际差值统计。</p>
+    <button id="reclaim-btn">发起回收</button>
+    <div id="reclaim-status"></div>
+    <h3>封段 / 回收事件</h3>
+    <table>
+      <thead><tr><th>时间</th><th>事件</th><th>详情</th></tr></thead>
+      <tbody id="events-body"></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

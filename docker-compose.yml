@@ -1,0 +1,25 @@
+services:
+  waveform-archive:
+    build: .
+    image: waveform-archive:latest
+    container_name: waveform-archive
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # 活动 WAL 段写满该字节数即封段；段越小回收粒度越细
+      WAL_SEGMENT_SIZE: "33554432"
+      # 单次上传上限（字节），默认 512MiB
+      MAX_UPLOAD_BYTES: "536870912"
+      PORT: "8080"
+    volumes:
+      - waveform-wal-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/overview', timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  waveform-wal-data:
